@@ -12,7 +12,7 @@ import {
   Lock,
   ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
+  Workflow,
   type LucideIcon,
 } from "lucide-react";
 import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion";
@@ -216,6 +216,77 @@ function DeliverInspector({ reduceMotion }: { readonly reduceMotion: boolean }) 
   );
 }
 
+function StageBorderTrace({
+  active,
+  paused,
+}: {
+  readonly active: boolean;
+  readonly paused: boolean;
+}) {
+  if (!active) return null;
+  return (
+    <>
+      {/* Razor-sharp 1.5px perimeter conic beam (pure GPU mask, zero SVG stretch) */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-xl overflow-hidden"
+        style={{
+          padding: "1.5px",
+          WebkitMask:
+            "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+          WebkitMaskComposite: "xor",
+          mask: "linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0)",
+          maskComposite: "exclude",
+        }}
+      >
+        <motion.span
+          className="absolute -inset-[100%]"
+          style={{
+            background:
+              "conic-gradient(from 0deg, transparent 0deg, transparent 58deg, var(--primary) 88deg, transparent 118deg, transparent 238deg, color-mix(in oklch, var(--primary) 75%, transparent) 268deg, transparent 298deg, transparent 360deg)",
+          }}
+          animate={paused ? undefined : { rotate: 360 }}
+          transition={{ duration: 4.4, repeat: Infinity, ease: "linear" }}
+        />
+      </span>
+
+      {/* Precision machined corner reticle brackets */}
+      {(
+        [
+          "top-1.5 left-1.5 border-t border-l rounded-tl-[3px]",
+          "top-1.5 right-1.5 border-t border-r rounded-tr-[3px]",
+          "bottom-1.5 left-1.5 border-b border-l rounded-bl-[3px]",
+          "bottom-1.5 right-1.5 border-b border-r rounded-br-[3px]",
+        ] as const
+      ).map((pos) => (
+        <motion.span
+          key={pos}
+          aria-hidden="true"
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 0.85, scale: 1 }}
+          transition={{ duration: 0.25, ease: "easeOut" }}
+          className={`pointer-events-none absolute size-2 border-primary ${pos}`}
+        />
+      ))}
+
+      {/* Subtle auto-advance timer hairline across the bottom inner edge */}
+      {!paused && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-3 bottom-0 h-[2px] overflow-hidden rounded-full"
+        >
+          <motion.span
+            className="block h-full origin-left bg-primary/55"
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 3.4, ease: "linear" }}
+          />
+        </span>
+      )}
+    </>
+  );
+}
+
 export function IntelligenceEngine() {
   const reduceMotion = usePrefersReducedMotion();
   const [activeIdx, setActiveIdx] = useState(0);
@@ -259,7 +330,7 @@ export function IntelligenceEngine() {
         {/* Top plate bar */}
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/80 px-5 py-3 backdrop-blur-xs">
           <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-            <Sparkles className="size-3.5 text-primary" />
+            <Workflow className="size-3.5 text-primary" />
             <span>Execution Architecture</span>
           </div>
           <span className="text-[11px] font-medium text-muted-foreground">
@@ -286,7 +357,7 @@ export function IntelligenceEngine() {
                     }}
                     onBlur={() => setPaused(false)}
                     aria-pressed={isActive}
-                    className={`group flex flex-col rounded-xl border p-5 text-left transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
+                    className={`relative group flex flex-col rounded-xl border p-5 text-left transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
                       isActive
                         ? "border-primary/45 bg-background shadow-sm ring-1 ring-primary/15"
                         : isPassed
@@ -294,6 +365,7 @@ export function IntelligenceEngine() {
                           : "border-border bg-background/60 hover:border-primary/30 hover:bg-background/85"
                     }`}
                   >
+                    <StageBorderTrace active={isActive && !reduceMotion} paused={paused} />
                     <div className="mb-4 flex items-center justify-between gap-2">
                       <span
                         className={`flex size-11 items-center justify-center rounded-xl border transition-all duration-300 ${
@@ -355,10 +427,10 @@ export function IntelligenceEngine() {
                         />
                         {!reduceMotion && idx === activeIdx && (
                           <motion.span
-                            className="absolute top-1/2 -translate-y-1/2 size-2 rounded-full bg-primary"
-                            initial={{ left: "-20%", opacity: 0 }}
-                            animate={{ left: ["-20%", "110%"], opacity: [0, 1, 0] }}
-                            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+                            className="absolute top-0 bottom-0 w-5 rounded-full bg-gradient-to-r from-transparent via-primary to-transparent"
+                            initial={{ left: "-40%", opacity: 0 }}
+                            animate={{ left: ["-40%", "115%"], opacity: [0, 1, 0] }}
+                            transition={{ duration: 1.35, repeat: Infinity, ease: "easeInOut" }}
                           />
                         )}
                       </div>
