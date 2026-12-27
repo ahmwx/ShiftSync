@@ -3,6 +3,7 @@ import { verifyRegistrationResponse, type RegistrationResponseJSON } from "@simp
 import { z } from "zod";
 
 import { checkRateLimit, verifySameOrigin } from "@/lib/security";
+import { logAuditEvent } from "@/lib/audit";
 import {
   getWebAuthnRpConfig,
   PasskeyDeviceNameSchema,
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest) {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role")
+    .select("role, institution_id")
     .eq("id", user.id)
     .single();
 
@@ -119,6 +120,16 @@ export async function POST(req: NextRequest) {
         { status }
       );
     }
+
+    void logAuditEvent({
+      action: "passkey.registered",
+      institutionId: profile.institution_id ?? null,
+      actorId: user.id,
+      targetType: "webauthn_credential",
+      targetId: saved.id,
+      req,
+      metadata: { device_name: deviceName, backed_up: credentialBackedUp },
+    });
 
     return NextResponse.json({ verified: true, credential: saved }, { status: 201 });
   } catch (err) {

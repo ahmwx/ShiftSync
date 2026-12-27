@@ -3,6 +3,7 @@ import { verifyAuthenticationResponse, type AuthenticationResponseJSON } from "@
 import { z } from "zod";
 
 import { checkRateLimit, getClientIp, verifySameOrigin } from "@/lib/security";
+import { logAuditEvent } from "@/lib/audit";
 import { base64UrlToUint8, getWebAuthnRpConfig } from "@/lib/webauthn";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
@@ -86,6 +87,13 @@ export async function POST(req: NextRequest) {
     });
 
     if (!verification.verified) {
+      void logAuditEvent({
+        action: "passkey.login_failed",
+        actorId: cred.user_id,
+        targetType: "webauthn_credential",
+        targetId: cred.id,
+        req,
+      });
       return NextResponse.json({ error: "Passkey verification failed." }, { status: 401 });
     }
 
@@ -129,9 +137,18 @@ export async function POST(req: NextRequest) {
 
     const { data: profile } = await admin
       .from("profiles")
-      .select("role")
+      .select("role, institution_id")
       .eq("id", cred.user_id)
       .maybeSingle();
+
+    void logAuditEvent({
+      action: "passkey.login_succeeded",
+      institutionId: profile?.institution_id ?? null,
+      actorId: cred.user_id,
+      targetType: "webauthn_credential",
+      targetId: cred.id,
+      req,
+    });
 
     return NextResponse.json({
       verified: true,

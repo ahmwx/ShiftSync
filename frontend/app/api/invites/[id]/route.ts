@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/utils/supabase/server";
 import { verifySameOrigin } from "@/lib/security";
+import { logAuditEvent } from "@/lib/audit";
 
 const InviteIdSchema = z.string().uuid("Invalid invite identifier.");
 
@@ -60,6 +61,15 @@ export async function DELETE(
       { status: 404 }
     );
   }
+
+  void logAuditEvent({
+    action: "invite.revoked",
+    institutionId: profile.institution_id as string,
+    actorId: user.id,
+    targetType: "institution_invite",
+    targetId: data.id,
+    req,
+  });
 
   return NextResponse.json({ success: true, id: data.id, revoked_at: data.revoked_at });
 }

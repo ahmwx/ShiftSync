@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { extractEmailDomain, isPublicFreeMailDomain } from "@/lib/domains";
 import { checkRateLimit, getClientIp, verifySameOrigin } from "@/lib/security";
+import { logAuditEvent } from "@/lib/audit";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 
@@ -34,6 +35,11 @@ export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   const ipRate = checkRateLimit(`magic_link_ip:${ip}`, 5, 60_000);
   if (!ipRate.ok) {
+    void logAuditEvent({
+      action: "auth.rate_limited",
+      req,
+      metadata: { route: "magic-link", scope: "ip" },
+    });
     return NextResponse.json(
       { error: "Too many sign-in link requests. Please try again shortly." },
       { status: 429, headers: { "Retry-After": String(ipRate.retryAfterSec) } }
@@ -94,6 +100,14 @@ export async function POST(req: NextRequest) {
 
     if (otpError) {
       console.error("[auth/magic-link] OTP dispatch error:", otpError.message);
+    } else {
+      const inst = matchedInst as { id?: string } | null;
+      void logAuditEvent({
+        action: "auth.magic_link_requested",
+        institutionId: inst?.id ?? null,
+        req,
+        metadata: { domain },
+      });
     }
 
     return NextResponse.json(GENERIC_RESPONSE, { status: 200 });

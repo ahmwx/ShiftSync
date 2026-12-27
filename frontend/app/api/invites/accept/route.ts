@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { checkRateLimit, getClientIp, verifySameOrigin } from "@/lib/security";
+import { logAuditEvent } from "@/lib/audit";
 import { AcceptInviteSchema, hashInviteToken } from "@/lib/invites";
 
 function mapRpcError(message: string): { status: number; error: string } {
@@ -145,6 +146,19 @@ export async function POST(req: NextRequest) {
         options: emailRedirectTo ? { emailRedirectTo } : undefined,
       })
       .catch(() => {});
+
+    void logAuditEvent({
+      action: "invite.redeemed",
+      institutionId: redeemed.institution_id ?? null,
+      actorId: userId,
+      targetType: "institution_invite",
+      targetId: redeemed.invite_id ?? null,
+      req,
+      metadata: {
+        role: redeemed.role ?? null,
+        batch_group: redeemed.batch_group ?? null,
+      },
+    });
 
     return NextResponse.json(
       {

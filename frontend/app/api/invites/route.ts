@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { checkRateLimit, verifySameOrigin } from "@/lib/security";
+import { logAuditEvent } from "@/lib/audit";
 import {
   buildInviteUrl,
   computeInviteExpiresAt,
@@ -130,6 +131,21 @@ export async function POST(req: NextRequest) {
   }
 
   const inviteUrl = buildInviteUrl(resolveRequestBaseUrl(req), rawToken);
+
+  void logAuditEvent({
+    action: "invite.created",
+    institutionId: ctx.institutionId,
+    actorId: ctx.userId,
+    targetType: "institution_invite",
+    targetId: inserted.id,
+    req,
+    metadata: {
+      role: parsed.data.role,
+      expires_in: parsed.data.expiresIn,
+      email_locked: Boolean(normalizedEmail),
+      max_uses: maxUses,
+    },
+  });
 
   return NextResponse.json(
     {
