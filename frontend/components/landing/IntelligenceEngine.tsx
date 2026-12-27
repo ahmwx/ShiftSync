@@ -1,179 +1,405 @@
 "use client";
 
-import React from "react";
-import { motion } from "framer-motion";
-import { Database, Cpu, Zap, type LucideIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  ArrowRight,
+  CalendarRange,
+  CheckCircle2,
+  Cpu,
+  Database,
+  Download,
+  Lock,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react";
+import { usePrefersReducedMotion } from "@/hooks/use-reduced-motion";
 
-/**
- * 5-second total infinite loop across 5 active stages.
- */
-const TOTAL_DURATION = 5;
-
-interface StageTiming {
-  start: number; // 0.0 to 1.0
-  end: number;
+interface PipelineStage {
+  readonly id: "ingest" | "solve" | "deliver";
+  readonly number: string;
+  readonly tag: string;
+  readonly title: string;
+  readonly description: string;
+  readonly chips: readonly string[];
+  readonly icon: LucideIcon;
 }
 
-const STAGES = {
-  node1: { start: 0, end: 0.125 },
-  track1: { start: 0.125, end: 0.25 },
-  node2: { start: 0.25, end: 0.375 },
-  track2: { start: 0.375, end: 0.5 },
-  node3: { start: 0.5, end: 0.625 },
-};
+const STAGES: readonly PipelineStage[] = [
+  {
+    id: "ingest",
+    number: "01",
+    tag: "INPUT",
+    title: "Ingestion Matrix",
+    description:
+      "Rooms, faculty windows, batch hierarchies, and lab requirements are normalized into typed decision variables.",
+    chips: ["CSV & Forms", "Tag Matching", "Schema Check"],
+    icon: Database,
+  },
+  {
+    id: "solve",
+    number: "02",
+    tag: "SOLVE",
+    title: "Constraint Resolution",
+    description:
+      "Google OR-Tools CP-SAT enforces every hard rule simultaneously while optimizing soft scheduling preferences.",
+    chips: ["CDCL + LP", "IIS Diagnostics", "Ghost Fallback"],
+    icon: Cpu,
+  },
+  {
+    id: "deliver",
+    number: "03",
+    tag: "OUTPUT",
+    title: "Verified Delivery",
+    description:
+      "Solved schedules persist inside tenant-isolated storage and distribute cleanly across exports and calendars.",
+    chips: ["Tenant RLS", "XLSX / PDF / iCal", "Calendar Sync"],
+    icon: ShieldCheck,
+  },
+];
 
-// Top and Bottom SVG paths for a 96x96 box with 16px border radius
-// Starts left-middle (0, 48), goes up/down, to right-middle (96, 48)
-const TOP_PATH = "M 0 48 L 0 16 Q 0 0 16 0 L 80 0 Q 96 0 96 16 L 96 48";
-const BOTTOM_PATH = "M 0 48 L 0 80 Q 0 96 16 96 L 80 96 Q 96 96 96 80 L 96 48";
-
-function NodeCircuit({ timing }: { timing: StageTiming }) {
-  const { start, end } = timing;
-  const length = end - start;
-  
-  // Break down the node stage into: appear/grow, travel, shrink/disappear
-  const t0 = start;
-  const t1 = start + length * 0.2;
-  const t2 = start + length * 0.8;
-  const t3 = end;
-
-  const keyframeTimes = [0, t0, t1, t2, t3, 1];
-
-  const pathLengthVariants = {
-    animate: {
-      pathLength: [0, 0, 0.4, 0.4, 0, 0],
-      pathOffset: [0, 0, 0, 0.6, 1, 1],
-      opacity:    [0, 0, 1, 1, 0, 0],
-      transition: { duration: TOTAL_DURATION, times: keyframeTimes, repeat: Infinity, ease: "linear" as const }
-    }
-  };
+function IngestInspector({ reduceMotion }: { readonly reduceMotion: boolean }) {
+  const inputs = [
+    { label: "Rooms & Tags", detail: "Capacity · Equipment · Lab flags" },
+    { label: "Faculty Shifts", detail: "Arrival windows · Max load · Blocked slots" },
+    { label: "Workloads", detail: "Theory · Tutorial · Contiguous lab blocks" },
+    { label: "Batch Hierarchy", detail: "Groups · Subgroups · Overlap graph" },
+  ];
 
   return (
-    <svg className="absolute inset-0 w-full h-full pointer-events-none z-30 text-ring" viewBox="0 0 96 96" fill="none">
-      <motion.path
-        d={TOP_PATH} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
-        variants={pathLengthVariants} animate="animate"
-      />
-      <motion.path
-        d={BOTTOM_PATH} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
-        variants={pathLengthVariants} animate="animate"
-      />
-    </svg>
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_auto_1fr] items-center">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {inputs.map((item, idx) => (
+          <motion.div
+            key={item.label}
+            initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: idx * 0.05, duration: 0.25 }}
+            className="rounded-lg border border-border bg-background/90 p-3"
+          >
+            <p className="text-xs font-semibold text-foreground">{item.label}</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">{item.detail}</p>
+          </motion.div>
+        ))}
+      </div>
+
+      <ArrowRight aria-hidden="true" className="hidden lg:block size-5 text-primary/70" />
+
+      <div className="rounded-lg border border-primary/30 bg-primary/[0.06] p-4 text-center">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
+          Encoded Model
+        </p>
+        <p className="mt-1.5 text-lg font-semibold tracking-tight text-foreground tabular-nums">
+          x[f, w, r, d, s] ∈ &#123;0, 1&#125;
+        </p>
+        <p className="mt-1 text-[11px] text-muted-foreground">
+          Pruned boolean assignments across faculty, workload, room, day, and slot.
+        </p>
+      </div>
+    </div>
   );
 }
 
-function TrackCircuit({ timing }: { timing: StageTiming }) {
-  const { start, end } = timing;
-  const length = end - start;
-
-  const t0 = start;
-  const t1 = start + length * 0.2;
-  const t2 = start + length * 0.8;
-  const t3 = end;
-
-  const keyframeTimes = [0, t0, t1, t2, t3, 1];
-
-  const trackVariants = {
-    animate: {
-      pathLength: [0, 0, 0.3, 0.3, 0, 0],
-      pathOffset: [0, 0, 0, 0.7, 1, 1],
-      opacity:    [0, 0, 0.9, 0.9, 0, 0],
-      transition: { duration: TOTAL_DURATION, times: keyframeTimes, repeat: Infinity, ease: "linear" as const }
-    }
-  };
+function SolveInspector({ reduceMotion }: { readonly reduceMotion: boolean }) {
+  const hardRules = [
+    "Zero room, faculty, or batch clashes",
+    "Contiguous multi-hour lab locking",
+    "Per-day excluded lunch channel",
+    "Individual shift & availability bounds",
+  ];
+  const softGoals = [
+    { label: "Compact student days", weight: 78 },
+    { label: "Balanced daily faculty load", weight: 64 },
+    { label: "Preferred period bias", weight: 52 },
+  ];
 
   return (
-    <svg className="absolute inset-0 w-full h-full pointer-events-none z-0 text-ring" preserveAspectRatio="none">
-      <motion.line
-        x1="0%" y1="50%" x2="100%" y2="50%"
-        stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"
-        variants={trackVariants}
-        animate="animate"
-      />
-    </svg>
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="rounded-lg border border-border bg-background/90 p-3.5 space-y-2">
+        <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
+          <CheckCircle2 className="size-3.5" />
+          Hard Constraints (Strictly Enforced)
+        </p>
+        <ul className="space-y-1.5">
+          {hardRules.map((rule, idx) => (
+            <motion.li
+              key={rule}
+              initial={reduceMotion ? false : { opacity: 0, x: -6 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: idx * 0.05, duration: 0.24 }}
+              className="flex items-center gap-2 text-xs text-foreground"
+            >
+              <span className="size-1.5 shrink-0 rounded-full bg-emerald-500" />
+              {rule}
+            </motion.li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="rounded-lg border border-border bg-background/90 p-3.5 space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">
+            <SlidersHorizontal className="size-3.5" />
+            Soft Objectives (Weighted)
+          </p>
+          <span className="rounded bg-amber-500/12 px-1.5 py-0.5 text-[9px] font-semibold text-amber-700 dark:text-amber-300">
+            Ghost Fallback
+          </span>
+        </div>
+        <div className="space-y-2">
+          {softGoals.map((goal, idx) => (
+            <div key={goal.label} className="space-y-1">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-medium text-foreground">{goal.label}</span>
+                <span className="text-muted-foreground">Configurable</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                <motion.div
+                  initial={reduceMotion ? false : { width: 0 }}
+                  animate={{ width: `${goal.weight}%` }}
+                  transition={{ delay: 0.1 + idx * 0.07, duration: 0.45, ease: "easeOut" }}
+                  className="h-full rounded-full bg-primary"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
-export function IntelligenceEngine() {
-  const steps: { number: string; title: string; description: string; icon: LucideIcon; timing: StageTiming }[] = [
+function DeliverInspector({ reduceMotion }: { readonly reduceMotion: boolean }) {
+  const outputs = [
     {
-      number: "01", title: "Ingestion Matrix",
-      description: "Your CSVs, room capacities, and workloads translate into a multi-dimensional mathematical matrix.",
-      icon: Database, timing: STAGES.node1
+      icon: Lock,
+      title: "Row-Level Persistence",
+      detail: "Scoped per institution with version history snapshots",
+      tone: "bg-primary/12 text-primary",
     },
     {
-      number: "02", title: "Parallel Resolution",
-      description: "Google OR-Tools CP-SAT explores millions of permutations to guarantee a zero-conflict schedule.",
-      icon: Cpu, timing: STAGES.node2
+      icon: Download,
+      title: "Multi-Format Exports",
+      detail: "Excel workbooks, printable PDFs, and CSV sheets",
+      tone: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
     },
     {
-      number: "03", title: "Tenant Delivery",
-      description: "Solved schedules are persisted with row-level tenant isolation and ready for export or calendar sync.",
-      icon: Zap, timing: STAGES.node3
+      icon: CalendarRange,
+      title: "Calendar Distribution",
+      detail: "Universal iCal (.ics) feeds and Google Calendar sync",
+      tone: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
     },
   ];
 
   return (
-    <div id="intelligence-engine" className="mt-28 scroll-mt-24 relative">
-      <div className="text-center mb-16 px-4">
-        <h2 className="text-3xl md:text-5xl font-bold mb-4 tracking-tight text-foreground">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      {outputs.map(({ icon: Icon, title, detail, tone }, idx) => (
+        <motion.div
+          key={title}
+          initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: idx * 0.06, duration: 0.25 }}
+          className="flex items-start gap-3 rounded-lg border border-border bg-background/90 p-3.5"
+        >
+          <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${tone}`}>
+            <Icon className="size-4" />
+          </span>
+          <div className="min-w-0 leading-tight">
+            <p className="text-xs font-semibold text-foreground">{title}</p>
+            <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{detail}</p>
+          </div>
+        </motion.div>
+      ))}
+    </div>
+  );
+}
+
+export function IntelligenceEngine() {
+  const reduceMotion = usePrefersReducedMotion();
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (reduceMotion || paused) return;
+    const id = window.setInterval(() => {
+      setActiveIdx((prev) => (prev + 1) % STAGES.length);
+    }, 3400);
+    return () => window.clearInterval(id);
+  }, [reduceMotion, paused]);
+
+  const activeStage = STAGES[activeIdx];
+
+  return (
+    <section id="intelligence-engine" className="mt-28 scroll-mt-24 relative">
+      <div className="text-center mb-12 px-4 max-w-2xl mx-auto">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-primary mb-2">
+          Solver Pipeline
+        </p>
+        <h2 className="text-3xl md:text-4xl font-semibold mb-3 tracking-tight text-foreground">
           The CP-SAT Intelligence Engine
         </h2>
-        <p className="text-muted-foreground text-base md:text-lg">
-          How ShiftSync resolves complex academic constraints in seconds.
+        <p className="text-sm md:text-base text-muted-foreground">
+          How ShiftSync transforms institutional rules into conflict-free weekly schedules.
         </p>
       </div>
 
-      <div className="relative max-w-5xl mx-auto px-4 sm:px-6">
-        {/* Background tracks connecting the nodes */}
-        <div className="hidden md:block absolute top-[48px] left-[16%] w-[34%] h-[2px] bg-border z-0" />
-        <div className="hidden md:block absolute top-[48px] left-[16%] w-[34%] h-[20px] -mt-[9px] z-0">
-          <TrackCircuit timing={STAGES.track1} />
+      <div
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+        className="relative mx-auto max-w-6xl overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
+      >
+        {/* Subtle technical dot-grid backdrop */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-35 [background-image:radial-gradient(var(--border)_0.85px,transparent_0.85px)] [background-size:16px_16px]"
+        />
+
+        {/* Top plate bar */}
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/80 px-5 py-3 backdrop-blur-xs">
+          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+            <Sparkles className="size-3.5 text-primary" />
+            <span>Execution Architecture</span>
+          </div>
+          <span className="text-[11px] font-medium text-muted-foreground">
+            Select any stage to inspect details
+          </span>
         </div>
 
-        <div className="hidden md:block absolute top-[48px] left-[50%] w-[34%] h-[2px] bg-border z-0" />
-        <div className="hidden md:block absolute top-[48px] left-[50%] w-[34%] h-[20px] -mt-[9px] z-0">
-          <TrackCircuit timing={STAGES.track2} />
-        </div>
+        {/* 3-stage interactive pipeline cards + aligned cobalt connector rails */}
+        <div className="relative z-10 p-5 sm:p-7">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_auto_1fr_auto_1fr] md:items-stretch">
+            {STAGES.map((stage, idx) => {
+              const Icon = stage.icon;
+              const isActive = idx === activeIdx;
+              const isPassed = idx < activeIdx;
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-12 relative z-20">
-          {steps.map((step, idx) => {
-            const Icon = step.icon;
+              return (
+                <div key={stage.id} className="contents">
+                  <button
+                    type="button"
+                    onClick={() => setActiveIdx(idx)}
+                    onFocus={() => {
+                      setPaused(true);
+                      setActiveIdx(idx);
+                    }}
+                    onBlur={() => setPaused(false)}
+                    aria-pressed={isActive}
+                    className={`group flex flex-col rounded-xl border p-5 text-left transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring/50 ${
+                      isActive
+                        ? "border-primary/45 bg-background shadow-sm ring-1 ring-primary/15"
+                        : isPassed
+                          ? "border-primary/20 bg-background/70 hover:border-primary/35"
+                          : "border-border bg-background/60 hover:border-primary/30 hover:bg-background/85"
+                    }`}
+                  >
+                    <div className="mb-4 flex items-center justify-between gap-2">
+                      <span
+                        className={`flex size-11 items-center justify-center rounded-xl border transition-all duration-300 ${
+                          isActive
+                            ? "border-primary bg-primary text-primary-foreground shadow-sm shadow-primary/20"
+                            : isPassed
+                              ? "border-primary/40 bg-primary/12 text-primary"
+                              : "border-border bg-card text-muted-foreground group-hover:text-foreground"
+                        }`}
+                      >
+                        <Icon className="size-5" />
+                      </span>
+                      <span
+                        className={`rounded-md px-2 py-0.5 text-[10px] font-semibold tracking-wider tabular-nums ${
+                          isActive
+                            ? "bg-primary/10 text-primary"
+                            : "bg-muted text-muted-foreground"
+                        }`}
+                      >
+                        {stage.number} · {stage.tag}
+                      </span>
+                    </div>
 
-            const t0 = step.timing.start;
-            const t1 = step.timing.start + 0.05;
-            const t2 = step.timing.end - 0.05;
-            const t3 = step.timing.end;
-            const times = [0, t0, t1, t2, t3, 1];
+                    <h3 className="text-base font-semibold tracking-tight text-foreground">
+                      {stage.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+                      {stage.description}
+                    </p>
 
-            return (
-              <div key={idx} className="relative flex flex-col items-center text-center">
-                <div className="w-24 h-24 mb-6 relative flex items-center justify-center">
-                  <div className="absolute inset-0 rounded-2xl border border-border bg-card z-10 flex items-center justify-center">
-                    <motion.div
-                      className="absolute inset-0 rounded-2xl bg-muted"
-                      animate={{ opacity: [0, 0, 1, 1, 0, 0] }}
-                      transition={{ duration: TOTAL_DURATION, times, repeat: Infinity, ease: "linear" }}
-                    />
-                    <Icon className="w-8 h-8 text-foreground relative z-20" />
-                  </div>
-                  <NodeCircuit timing={step.timing} />
+                    <div className="mt-auto flex flex-wrap gap-1.5 pt-4">
+                      {stage.chips.map((chip) => (
+                        <span
+                          key={chip}
+                          className={`rounded border px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                            isActive
+                              ? "border-primary/25 bg-accent/60 text-accent-foreground"
+                              : "border-border bg-muted/40 text-muted-foreground"
+                          }`}
+                        >
+                          {chip}
+                        </span>
+                      ))}
+                    </div>
+                  </button>
+
+                  {/* Sub-pixel centered horizontal connector between stages (desktop) */}
+                  {idx < STAGES.length - 1 && (
+                    <div
+                      aria-hidden="true"
+                      className="hidden md:flex w-8 items-center justify-center"
+                    >
+                      <div className="relative h-[2px] w-full overflow-hidden rounded-full bg-border">
+                        <motion.div
+                          className="h-full origin-left bg-primary"
+                          initial={false}
+                          animate={{ scaleX: idx < activeIdx ? 1 : 0 }}
+                          transition={{ duration: 0.35, ease: "easeOut" }}
+                        />
+                        {!reduceMotion && idx === activeIdx && (
+                          <motion.span
+                            className="absolute top-1/2 -translate-y-1/2 size-2 rounded-full bg-primary"
+                            initial={{ left: "-20%", opacity: 0 }}
+                            animate={{ left: ["-20%", "110%"], opacity: [0, 1, 0] }}
+                            transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
+              );
+            })}
+          </div>
 
-                <div className="flex flex-col items-center">
-                  <span className="text-xs uppercase font-sans font-semibold tracking-widest text-muted-foreground tabular-nums mb-3">
-                    Step {step.number}
-                  </span>
-                  <h3 className="text-lg font-semibold text-foreground mb-2">{step.title}</h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed max-w-[280px]">
-                    {step.description}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
+          {/* Fixed-height stage detail inspector (zero layout jump) */}
+          <div className="mt-6 rounded-xl border border-border bg-muted/35 p-4 sm:p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+                Inside Stage {activeStage.number} · {activeStage.title}
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary">
+                <span className="size-1.5 rounded-full bg-primary" />
+                {paused ? "Paused" : "Interactive Loop"}
+              </span>
+            </div>
+
+            <div className="min-h-[176px] md:h-[158px] flex items-center">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={activeStage.id}
+                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                  transition={{ duration: 0.22, ease: "easeOut" }}
+                  className="w-full"
+                >
+                  {activeIdx === 0 && <IngestInspector reduceMotion={reduceMotion} />}
+                  {activeIdx === 1 && <SolveInspector reduceMotion={reduceMotion} />}
+                  {activeIdx === 2 && <DeliverInspector reduceMotion={reduceMotion} />}
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
