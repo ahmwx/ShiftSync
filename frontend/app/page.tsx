@@ -8,9 +8,6 @@ import {
   Menu,
   X,
   Play,
-  ShieldCheck,
-  Layers,
-  CalendarRange
 } from "lucide-react";
 import {
   Accordion,
@@ -19,7 +16,6 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 
 // New premium landing components
 
@@ -35,6 +31,7 @@ import { PremiumLiveStats } from "@/components/landing/PremiumLiveStats";
 import { IntelligenceEngine } from "@/components/landing/IntelligenceEngine";
 import { CapabilitiesBento } from "@/components/landing/CapabilitiesBento";
 import { ComparisonTable } from "@/components/landing/ComparisonTable";
+import { ProductHighlights } from "@/components/landing/ProductHighlights";
 import { HeroIsoScheduler } from "@/components/landing/iso/HeroIsoScheduler";
 import { MatrixRigIso } from "@/components/landing/iso/MatrixRigIso";
 import { SchedulerConsoleIso } from "@/components/landing/iso/SchedulerConsoleIso";
@@ -53,75 +50,6 @@ const typewriterPhrases = [
   "Intelligently.",
   "Automatically.",
 ];
-
-// ─── Product Highlights (Honest, Verified Architecture) ─────────────────────
-function ProductHighlights() {
-  const highlights = [
-    {
-      title: "Feasibility Diagnostics & IIS Cores",
-      body: "When constraints collide, ShiftSync extracts the minimal unsatisfiable core (IIS) and surfaces exact faculty, room, or shift bottlenecks instead of returning a blank error.",
-      tag: "Solver Engine",
-      icon: ShieldCheck,
-    },
-    {
-      title: "Ghost-Room Overflow Fallback",
-      body: "If a class lacks a matching room tag or capacity slot, the solver flags it transparently as an overflow TBD slot so you can resolve the shortfall without discarding the rest of the schedule.",
-      tag: "Resilience",
-      icon: Layers,
-    },
-    {
-      title: "Multi-Format Exports & OAuth Sync",
-      body: "Download Excel (.xlsx), printable PDF, or timezone-aware iCal (.ics) files. Faculty and admins can link Google Calendar via OAuth for idempotent schedule syncing, and notifications remain strictly opt-in.",
-      tag: "Distribution",
-      icon: CalendarRange,
-    },
-  ];
-
-  return (
-    <div id="highlights" className="mt-28 scroll-mt-24">
-      <div className="text-center mb-12">
-        <motion.h2
-          initial={{ opacity: 0, y: 16 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          className="text-3xl md:text-4xl font-bold mb-3 tracking-tight text-foreground"
-        >
-          Engineered for real academic constraints
-        </motion.h2>
-        <motion.p
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.1 }}
-          className="text-muted-foreground"
-        >
-          Verified capabilities built directly into the ShiftSync stack.
-        </motion.p>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {highlights.map((h, idx) => (
-          <motion.div
-            key={h.title}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: idx * 0.08, duration: 0.45 }}
-            className="bg-card border border-border rounded-xl p-6 hover:border-foreground/25 transition-colors flex flex-col"
-          >
-            <div className="w-10 h-10 rounded-lg bg-muted border border-border flex items-center justify-center mb-5">
-              <h.icon className="w-5 h-5 text-foreground" />
-            </div>
-            <Badge variant="outline" className="w-fit text-[10px] uppercase tracking-widest mb-3">
-              {h.tag}
-            </Badge>
-            <h3 className="text-base font-semibold text-foreground mb-2">{h.title}</h3>
-            <p className="text-muted-foreground text-sm leading-relaxed">{h.body}</p>
-          </motion.div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 // ─── FAQ ──────────────────────────────────────────────────────────────────────
 function FAQ() {
