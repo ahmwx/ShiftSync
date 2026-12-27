@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { AuthShell } from "@/components/auth/auth-shell";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
+import { PasskeyLoginButton } from "@/components/auth/passkey-login-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -173,9 +174,10 @@ export default function LoginPage() {
         </p>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-2.5">
         <GoogleAuthButton label="Sign in with Google" />
-        <div className="relative flex items-center justify-center">
+        <PasskeyLoginButton />
+        <div className="relative flex items-center justify-center pt-1.5">
           <div className="w-full border-t border-border" />
           <span className="bg-background text-muted-foreground absolute px-3 text-[11px] uppercase tracking-wider">
             or with email

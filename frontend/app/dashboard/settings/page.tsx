@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { InviteLinksCard } from "@/components/settings/invite-links-card";
 import { MagicLinkDomainsCard } from "@/components/settings/magic-link-domains-card";
+import { PasskeysCard } from "@/components/settings/passkeys-card";
 
 const ALL_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const TIMEZONES = [
@@ -678,6 +679,9 @@ export default function SettingsPage() {
                             initialEnabled={magicLinkEnabled}
                         />
                     )}
+
+                    {/* Passkeys / WebAuthn (Admin only) */}
+                    {isAdmin && <PasskeysCard />}
 
                     {/* Danger Zone (Admin only) */}
                     <Card className="border-destructive/30 bg-destructive/5 shadow-xs">
