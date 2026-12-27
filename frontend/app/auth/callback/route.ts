@@ -3,10 +3,31 @@ import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 function sanitizeNextPath(raw: string | null): string {
-    if (!raw || !raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) {
-        return "/dashboard/settings";
+    if (
+        !raw ||
+        !raw.startsWith("/") ||
+        raw.startsWith("//") ||
+        raw.includes("\\") ||
+        raw.includes("://") ||
+        /[\r\n\t\0]/.test(raw)
+    ) {
+        return "/dashboard";
     }
-    return raw;
+    try {
+        const parsed = new URL(raw, "http://localhost");
+        if (parsed.origin !== "http://localhost") {
+            return "/dashboard";
+        }
+        return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    } catch {
+        return "/dashboard";
+    }
+}
+
+function getHomeForRole(role: string | null | undefined): string {
+    if (role === "faculty") return "/dashboard/faculty";
+    if (role === "student") return "/dashboard/student";
+    return "/dashboard";
 }
 
 export async function GET(req: NextRequest) {
@@ -54,8 +75,23 @@ export async function GET(req: NextRequest) {
         }
     }
 
-    const dest = new URL(nextPath, origin);
-    if (nextPath.startsWith("/dashboard/settings")) {
+    // Enforce institution assignment: magic links and callbacks must never allow
+    // uninvited users to enter the workspace or self-elevate to admin.
+    const { data: profile } = await supabase
+        .from("profiles")
+        .select("role, institution_id")
+        .eq("id", data.session.user.id)
+        .maybeSingle();
+
+    const isLoginRedirect = nextPath === "/login" || nextPath.startsWith("/login?");
+    if (!isLoginRedirect && (!profile || !profile.institution_id)) {
+        await supabase.auth.signOut().catch(() => {});
+        return NextResponse.redirect(new URL("/login?error=no_institution", origin));
+    }
+
+    const resolvedNext = nextPath === "/dashboard" ? getHomeForRole(profile?.role) : nextPath;
+    const dest = new URL(resolvedNext, origin);
+    if (refreshToken && resolvedNext.startsWith("/dashboard/settings")) {
         dest.searchParams.set("calendar", "connected");
     }
     return NextResponse.redirect(dest);
