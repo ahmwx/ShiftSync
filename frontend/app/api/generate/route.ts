@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
-import { checkRateLimit, getBackendApiConfig, verifySameOrigin } from "@/lib/security";
+import { getBackendApiConfig, verifySameOrigin } from "@/lib/security";
+import { checkDistributedRateLimit } from "@/lib/rate-limit";
+import { logAuditEvent } from "@/lib/audit";
 
 const MAX_PAYLOAD_BYTES = 2 * 1024 * 1024;
 
@@ -34,8 +36,14 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
 
-        const rate = checkRateLimit(`generate:${user.id}`, 5, 60_000);
+        const rate = await checkDistributedRateLimit(`generate:${user.id}`, 5, 60_000);
         if (!rate.ok) {
+            void logAuditEvent({
+                action: "solver.rate_limited",
+                institutionId: profile.institution_id as string,
+                actorId: user.id,
+                req,
+            });
             return NextResponse.json(
                 { error: "Too many generation requests. Please wait before retrying." },
                 { status: 429, headers: { "Retry-After": String(rate.retryAfterSec) } }

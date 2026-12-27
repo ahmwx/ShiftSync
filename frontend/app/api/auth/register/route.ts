@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/utils/supabase/admin";
-import { checkRateLimit, getClientIp, verifySameOrigin } from "@/lib/security";
+import { getClientIp, verifySameOrigin } from "@/lib/security";
+import { checkDistributedRateLimit } from "@/lib/rate-limit";
 
 const RegisterSchema = z.object({
     institutionName: z.string().trim().min(2, "Institution name must be at least 2 characters").max(150),
@@ -15,7 +16,7 @@ export async function POST(req: NextRequest) {
     }
 
     const ip = getClientIp(req);
-    const rate = checkRateLimit(`register:${ip}`, 5, 60_000);
+    const rate = await checkDistributedRateLimit(`register:${ip}`, 5, 60_000);
     if (!rate.ok) {
         return NextResponse.json(
             { error: "Too many registration attempts. Please try again later." },

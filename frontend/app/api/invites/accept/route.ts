@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/utils/supabase/admin";
-import { checkRateLimit, getClientIp, verifySameOrigin } from "@/lib/security";
+import { getClientIp, verifySameOrigin } from "@/lib/security";
+import { checkDistributedRateLimit } from "@/lib/rate-limit";
 import { logAuditEvent } from "@/lib/audit";
 import { AcceptInviteSchema, hashInviteToken } from "@/lib/invites";
 
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest) {
   }
 
   const ip = getClientIp(req);
-  const rate = checkRateLimit(`invite_accept:${ip}`, 10, 60_000);
+  const rate = await checkDistributedRateLimit(`invite_accept:${ip}`, 10, 60_000);
   if (!rate.ok) {
     return NextResponse.json(
       { error: "Too many invite attempts. Please try again later." },

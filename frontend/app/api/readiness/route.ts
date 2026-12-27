@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
-import { checkRateLimit, getBackendApiConfig, verifySameOrigin } from "@/lib/security";
+import { getBackendApiConfig, verifySameOrigin } from "@/lib/security";
+import { checkDistributedRateLimit } from "@/lib/rate-limit";
 
 const MAX_PAYLOAD_BYTES = 2 * 1024 * 1024;
 
@@ -34,7 +35,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
 
-        const rate = checkRateLimit(`readiness:${user.id}`, 30, 60_000);
+        const rate = await checkDistributedRateLimit(`readiness:${user.id}`, 30, 60_000);
         if (!rate.ok) {
             return NextResponse.json(
                 { error: "Too many readiness checks. Please slow down." },

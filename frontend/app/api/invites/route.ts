@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/utils/supabase/server";
-import { checkRateLimit, verifySameOrigin } from "@/lib/security";
+import { verifySameOrigin } from "@/lib/security";
+import { checkDistributedRateLimit } from "@/lib/rate-limit";
 import { logAuditEvent } from "@/lib/audit";
 import {
   buildInviteUrl,
@@ -84,7 +85,7 @@ export async function POST(req: NextRequest) {
   const ctx = await requireAdmin();
   if ("error" in ctx) return ctx.error;
 
-  const rate = checkRateLimit(`invite_create:${ctx.userId}`, 30, 60_000);
+  const rate = await checkDistributedRateLimit(`invite_create:${ctx.userId}`, 30, 60_000);
   if (!rate.ok) {
     return NextResponse.json(
       { error: "Too many invite requests. Please wait before creating more." },

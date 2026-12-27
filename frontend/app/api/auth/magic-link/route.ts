@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { extractEmailDomain, isPublicFreeMailDomain } from "@/lib/domains";
-import { checkRateLimit, getClientIp, verifySameOrigin } from "@/lib/security";
+import { getClientIp, verifySameOrigin } from "@/lib/security";
+import { checkDistributedRateLimit } from "@/lib/rate-limit";
 import { logAuditEvent } from "@/lib/audit";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
   }
 
   const ip = getClientIp(req);
-  const ipRate = checkRateLimit(`magic_link_ip:${ip}`, 5, 60_000);
+  const ipRate = await checkDistributedRateLimit(`magic_link_ip:${ip}`, 5, 60_000);
   if (!ipRate.ok) {
     void logAuditEvent({
       action: "auth.rate_limited",
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
   }
 
   const email = parsed.data.email.toLowerCase();
-  const emailRate = checkRateLimit(`magic_link_email:${email}`, 3, 300_000);
+  const emailRate = await checkDistributedRateLimit(`magic_link_email:${email}`, 3, 300_000);
   if (!emailRate.ok) {
     return NextResponse.json(
       { error: "Please wait a few minutes before requesting another sign-in link." },

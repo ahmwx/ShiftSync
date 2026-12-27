@@ -4,11 +4,11 @@ import { z } from "zod";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/utils/supabase/admin";
 import {
-    checkRateLimit,
     escapeHtml,
     hasHeaderControlChars,
     verifySameOrigin,
 } from "@/lib/security";
+import { checkDistributedRateLimit } from "@/lib/rate-limit";
 
 // ── Validation Schema ──────────────────────────────────────────────────────
 
@@ -215,7 +215,7 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
-        const rate = checkRateLimit(`email:${user.id}`, 10, 60_000);
+        const rate = await checkDistributedRateLimit(`email:${user.id}`, 10, 60_000);
         if (!rate.ok) {
             return NextResponse.json(
                 { error: "Too many email requests. Please try again later." },
