@@ -23,6 +23,10 @@ def _load_local_env() -> None:
 
 _load_local_env()
 
+from services.observability import init_error_monitoring  # noqa: E402
+
+init_error_monitoring()
+
 from api.routes import router as timetable_router  # noqa: E402
 
 _env = os.getenv("ENV", "dev").strip().lower()
