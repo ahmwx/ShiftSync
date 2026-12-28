@@ -1,17 +1,26 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
+import * as Sentry from "@sentry/nextjs";
 import { AlertTriangle, RotateCcw } from "lucide-react";
 
 import { ShiftSyncIcon } from "@/components/brand/ShiftSyncIcon";
 import { Button } from "@/components/ui/button";
 
 export default function GlobalError({
+  error,
   reset,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  useEffect(() => {
+    if (process.env.NEXT_PUBLIC_SENTRY_DSN?.trim()) {
+      Sentry.captureException(error);
+    }
+  }, [error]);
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4 text-center text-foreground">
       <div className="mx-auto flex max-w-md flex-col items-center">

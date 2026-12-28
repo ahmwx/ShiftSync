@@ -7,6 +7,16 @@ const cfAnalyticsEnabled = Boolean(process.env.NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKE
 const cfAnalyticsScriptOrigin = cfAnalyticsEnabled ? " https://static.cloudflareinsights.com" : "";
 const cfAnalyticsConnectOrigin = cfAnalyticsEnabled ? " https://cloudflareinsights.com" : "";
 
+let sentryConnectOrigin = "";
+const rawSentryDsn = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim();
+if (rawSentryDsn) {
+  try {
+    sentryConnectOrigin = ` ${new URL(rawSentryDsn).origin}`;
+  } catch {
+    sentryConnectOrigin = "";
+  }
+}
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -26,7 +36,7 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://api.dicebear.com https://lh3.googleusercontent.com",
       "font-src 'self' data:",
-      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.googleapis.com${turnstileOrigin}${cfAnalyticsConnectOrigin}`,
+      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.googleapis.com${turnstileOrigin}${cfAnalyticsConnectOrigin}${sentryConnectOrigin}`,
       ...(turnstileEnabled ? ["frame-src 'self' https://challenges.cloudflare.com"] : []),
       "form-action 'self'",
     ].join("; "),
