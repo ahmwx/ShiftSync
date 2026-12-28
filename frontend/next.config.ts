@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === "production";
+const turnstileEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim());
+const turnstileOrigin = turnstileEnabled ? " https://challenges.cloudflare.com" : "";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -17,11 +19,12 @@ const securityHeaders = [
       "base-uri 'self'",
       "frame-ancestors 'none'",
       "object-src 'none'",
-      `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
+      `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}${turnstileOrigin}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://api.dicebear.com https://lh3.googleusercontent.com",
       "font-src 'self' data:",
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.googleapis.com",
+      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.googleapis.com${turnstileOrigin}`,
+      ...(turnstileEnabled ? ["frame-src 'self' https://challenges.cloudflare.com"] : []),
       "form-action 'self'",
     ].join("; "),
   },

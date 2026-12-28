@@ -5,11 +5,13 @@ import { extractEmailDomain, isPublicFreeMailDomain } from "@/lib/domains";
 import { getClientIp, verifySameOrigin } from "@/lib/security";
 import { checkDistributedRateLimit } from "@/lib/rate-limit";
 import { logAuditEvent } from "@/lib/audit";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { createClient } from "@/utils/supabase/server";
 
 const MagicLinkSchema = z.object({
   email: z.string().trim().email("Please enter a valid email address.").max(254),
+  turnstileToken: z.string().max(2048).optional(),
 });
 
 const GENERIC_RESPONSE = {
@@ -52,6 +54,23 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     const firstErr = parsed.error.issues[0]?.message ?? "Please enter a valid email address.";
     return NextResponse.json({ error: firstErr }, { status: 400 });
+  }
+
+  const botCheck = await verifyTurnstileToken({
+    token: parsed.data.turnstileToken,
+    expectedAction: "magic_link",
+    clientIp: ip,
+  });
+  if (!botCheck.ok) {
+    void logAuditEvent({
+      action: "security.forbidden",
+      req,
+      metadata: { route: "magic-link", reason: botCheck.reason ?? "verification_failed" },
+    });
+    return NextResponse.json(
+      { error: "Bot verification failed. Please complete the check and try again." },
+      { status: 403 }
+    );
   }
 
   const email = parsed.data.email.toLowerCase();

@@ -9,6 +9,10 @@ import { toast } from "sonner";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { PasskeyLoginButton } from "@/components/auth/passkey-login-button";
+import {
+  isTurnstileClientEnabled,
+  TurnstileWidget,
+} from "@/components/auth/turnstile-widget";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,6 +49,8 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [magicSentMessage, setMagicSentMessage] = useState<string | null>(null);
   const [cooldownSec, setCooldownSec] = useState(0);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const router = useRouter();
   const [supabase] = useState(() => createClient());
 
@@ -67,6 +73,10 @@ export default function LoginPage() {
       setError("Please enter your institute email address.");
       return;
     }
+    if (isTurnstileClientEnabled && !turnstileToken) {
+      setError("Please complete the verification check before continuing.");
+      return;
+    }
     setIsLoading(true);
     setError(null);
     setMagicSentMessage(null);
@@ -74,7 +84,10 @@ export default function LoginPage() {
       const res = await fetch("/api/auth/magic-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: trimmed }),
+        body: JSON.stringify({
+          email: trimmed,
+          ...(turnstileToken ? { turnstileToken } : {}),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -96,6 +109,9 @@ export default function LoginPage() {
       toast.error("Request failed", { description: msg });
     } finally {
       setIsLoading(false);
+      if (isTurnstileClientEnabled) {
+        setTurnstileResetKey((prev) => prev + 1);
+      }
     }
   };
 
@@ -257,7 +273,17 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <Button type="submit" className="w-full" disabled={isLoading || cooldownSec > 0}>
+          <TurnstileWidget
+            action="magic_link"
+            onToken={setTurnstileToken}
+            resetKey={turnstileResetKey}
+          />
+
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={isLoading || cooldownSec > 0 || (isTurnstileClientEnabled && !turnstileToken)}
+          >
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 size-4 animate-spin" />

@@ -3,11 +3,14 @@ import { z } from "zod";
 import { createAdminClient } from "@/utils/supabase/admin";
 import { getClientIp, verifySameOrigin } from "@/lib/security";
 import { checkDistributedRateLimit } from "@/lib/rate-limit";
+import { logAuditEvent } from "@/lib/audit";
+import { verifyTurnstileToken } from "@/lib/turnstile";
 
 const RegisterSchema = z.object({
     institutionName: z.string().trim().min(2, "Institution name must be at least 2 characters").max(150),
     email: z.string().trim().email("Please enter a valid email address").max(254),
     password: z.string().min(8, "Password must be at least 8 characters").max(128),
+    turnstileToken: z.string().max(2048).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -32,7 +35,24 @@ export async function POST(req: NextRequest) {
             return NextResponse.json({ error: firstErr }, { status: 400 });
         }
 
-        const { institutionName, email, password } = parsed.data;
+        const { institutionName, email, password, turnstileToken } = parsed.data;
+        const botCheck = await verifyTurnstileToken({
+            token: turnstileToken,
+            expectedAction: "register",
+            clientIp: ip,
+        });
+        if (!botCheck.ok) {
+            void logAuditEvent({
+                action: "security.forbidden",
+                req,
+                metadata: { route: "register", reason: botCheck.reason ?? "verification_failed" },
+            });
+            return NextResponse.json(
+                { error: "Bot verification failed. Please complete the check and try again." },
+                { status: 403 }
+            );
+        }
+
         const admin = createAdminClient();
 
         // 1. Create auth user cleanly (no client-supplied role metadata)

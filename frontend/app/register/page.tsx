@@ -7,6 +7,10 @@ import { toast } from "sonner";
 
 import { AuthShell } from "@/components/auth/auth-shell";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
+import {
+  isTurnstileClientEnabled,
+  TurnstileWidget,
+} from "@/components/auth/turnstile-widget";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,6 +40,8 @@ export default function RegisterPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -66,6 +72,11 @@ export default function RegisterPage() {
       return;
     }
 
+    if (isTurnstileClientEnabled && !turnstileToken) {
+      setError("Please complete the verification check before continuing.");
+      return;
+    }
+
     setIsLoading(true);
     try {
       const res = await fetch("/api/auth/register", {
@@ -75,6 +86,7 @@ export default function RegisterPage() {
           institutionName: trimmedInst,
           email: trimmedEmail,
           password,
+          ...(turnstileToken ? { turnstileToken } : {}),
         }),
       });
 
@@ -96,6 +108,10 @@ export default function RegisterPage() {
       setError(message);
       toast.error("Registration error", { description: message });
       setIsLoading(false);
+    } finally {
+      if (isTurnstileClientEnabled) {
+        setTurnstileResetKey((prev) => prev + 1);
+      }
     }
   };
 
@@ -239,7 +255,17 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <Button type="submit" className="w-full" disabled={isLoading}>
+        <TurnstileWidget
+          action="register"
+          onToken={setTurnstileToken}
+          resetKey={turnstileResetKey}
+        />
+
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={isLoading || (isTurnstileClientEnabled && !turnstileToken)}
+        >
           {isLoading ? (
             <>
               <Loader2 className="mr-2 size-4 animate-spin" />
