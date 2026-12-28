@@ -365,7 +365,7 @@ export default function SettingsPage() {
 
             {/* Profile + Security */}
             <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
-                <Card className="shadow-xs">
+                <Card id="profile" className="scroll-mt-16 shadow-xs">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base font-semibold">
                             <User className="text-muted-foreground size-4" />
@@ -395,7 +395,7 @@ export default function SettingsPage() {
                     </CardContent>
                 </Card>
 
-                <Card className="shadow-xs">
+                <Card id="security" className="scroll-mt-16 shadow-xs">
                     <CardHeader>
                         <CardTitle className="flex items-center gap-2 text-base font-semibold">
                             <Lock className="text-muted-foreground size-4" />
@@ -441,7 +441,7 @@ export default function SettingsPage() {
             {isAdmin && instDbId && (
                 <>
                     {/* Institution, Group Sizes & Solver Preferences */}
-                    <Card className="shadow-xs">
+                    <Card id="institution" className="scroll-mt-16 shadow-xs">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-base font-semibold">
                                 <Building2 className="text-muted-foreground size-4" />
@@ -616,7 +616,7 @@ export default function SettingsPage() {
                     </Card>
 
                     {/* Google Calendar OAuth Integration */}
-                    <Card className="shadow-xs">
+                    <Card id="calendar" className="scroll-mt-16 shadow-xs">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 text-base font-semibold">
                                 <Calendar className="text-muted-foreground size-4" />
@@ -670,25 +670,39 @@ export default function SettingsPage() {
                     </Card>
 
                     {/* Role-Locked Invite Links (Admin only) */}
-                    {isAdmin && <InviteLinksCard />}
+                    {isAdmin && (
+                        <div id="invites" className="scroll-mt-16">
+                            <InviteLinksCard />
+                        </div>
+                    )}
 
                     {/* Domain-Verified Magic Links (Admin only) */}
                     {isAdmin && (
-                        <MagicLinkDomainsCard
-                            institutionId={instDbId}
-                            initialDomains={allowedDomains}
-                            initialEnabled={magicLinkEnabled}
-                        />
+                        <div id="magic-links" className="scroll-mt-16">
+                            <MagicLinkDomainsCard
+                                institutionId={instDbId}
+                                initialDomains={allowedDomains}
+                                initialEnabled={magicLinkEnabled}
+                            />
+                        </div>
                     )}
 
                     {/* Passkeys / WebAuthn (Admin only) */}
-                    {isAdmin && <PasskeysCard />}
+                    {isAdmin && (
+                        <div id="passkeys" className="scroll-mt-16">
+                            <PasskeysCard />
+                        </div>
+                    )}
 
                     {/* Security Audit Log (Admin only) */}
-                    {isAdmin && <AuditLogCard />}
+                    {isAdmin && (
+                        <div id="audit-log" className="scroll-mt-16">
+                            <AuditLogCard />
+                        </div>
+                    )}
 
                     {/* Danger Zone (Admin only) */}
-                    <Card className="border-destructive/30 bg-destructive/5 shadow-xs">
+                    <Card id="danger-zone" className="border-destructive/30 bg-destructive/5 scroll-mt-16 shadow-xs">
                         <CardHeader>
                             <CardTitle className="text-destructive flex items-center gap-2 text-base font-semibold">
                                 <Trash2 className="size-4" />
