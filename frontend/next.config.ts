@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 const isProd = process.env.NODE_ENV === "production";
 const turnstileEnabled = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim());
 const turnstileOrigin = turnstileEnabled ? " https://challenges.cloudflare.com" : "";
+const cfAnalyticsEnabled = Boolean(process.env.NEXT_PUBLIC_CF_WEB_ANALYTICS_TOKEN?.trim());
+const cfAnalyticsScriptOrigin = cfAnalyticsEnabled ? " https://static.cloudflareinsights.com" : "";
+const cfAnalyticsConnectOrigin = cfAnalyticsEnabled ? " https://cloudflareinsights.com" : "";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -19,11 +22,11 @@ const securityHeaders = [
       "base-uri 'self'",
       "frame-ancestors 'none'",
       "object-src 'none'",
-      `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}${turnstileOrigin}`,
+      `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}${turnstileOrigin}${cfAnalyticsScriptOrigin}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://api.dicebear.com https://lh3.googleusercontent.com",
       "font-src 'self' data:",
-      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.googleapis.com${turnstileOrigin}`,
+      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.googleapis.com${turnstileOrigin}${cfAnalyticsConnectOrigin}`,
       ...(turnstileEnabled ? ["frame-src 'self' https://challenges.cloudflare.com"] : []),
       "form-action 'self'",
     ].join("; "),

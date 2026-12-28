@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { CookieNotice } from "@/components/legal/CookieNotice";
+import { CloudflareWebAnalytics } from "@/components/analytics/cloudflare-web-analytics";
 
 const THEME_INIT_SCRIPT = `(function(){try{var k='theme',s=localStorage.getItem(k)||'system',d=window.matchMedia('(prefers-color-scheme: dark)').matches,r=s==='system'?(d?'dark':'light'):s,e=document.documentElement;e.classList.remove('light','dark');e.classList.add(r==='dark'?'dark':'light');e.style.colorScheme=r==='dark'?'dark':'light';}catch(_){}})();`;
 
@@ -47,6 +48,7 @@ export default function RootLayout({
             <CookieNotice />
           </TooltipProvider>
         </ThemeProvider>
+        <CloudflareWebAnalytics />
       </body>
     </html>
   );
