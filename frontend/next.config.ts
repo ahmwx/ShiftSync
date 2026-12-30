@@ -43,6 +43,20 @@ const securityHeaders = [
   },
 ];
 
+const publicHtmlCacheHeaders = [
+  {
+    key: "Cache-Control",
+    value: "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+  },
+];
+
+const publicMetaCacheHeaders = [
+  {
+    key: "Cache-Control",
+    value: "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400",
+  },
+];
+
 const nextConfig: NextConfig = {
   turbopack: {
     // Silence the multi-lockfile workspace root warning
@@ -54,6 +68,14 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: securityHeaders,
       },
+      { source: "/", headers: publicHtmlCacheHeaders },
+      { source: "/docs", headers: publicHtmlCacheHeaders },
+      { source: "/terms", headers: publicHtmlCacheHeaders },
+      { source: "/privacy", headers: publicHtmlCacheHeaders },
+      { source: "/llms.txt", headers: publicMetaCacheHeaders },
+      { source: "/robots.txt", headers: publicMetaCacheHeaders },
+      { source: "/sitemap.xml", headers: publicMetaCacheHeaders },
+      { source: "/.well-known/security.txt", headers: publicMetaCacheHeaders },
     ];
   },
 };
