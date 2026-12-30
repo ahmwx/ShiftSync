@@ -39,7 +39,9 @@ export function CookieNotice() {
     >
       <p className="text-xs leading-relaxed text-muted-foreground">
         ShiftSync uses essential cookies for sign-in and local storage for theme and
-        layout preferences. No ads or third-party trackers. See our{" "}
+        layout preferences. No advertising cookies or cross-site trackers. When enabled
+        by an operator, cookie-less aggregate analytics and scrubbed error diagnostics
+        may also run. See our{" "}
         <Link
           href="/privacy"
           className="font-medium text-foreground underline underline-offset-4"
