@@ -4,7 +4,7 @@ import secrets
 from typing import Any, Dict, List, Optional
 
 import anyio
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
 
 from schemas.api_models import GenerationPayload
 from services.schedule_utils import (
@@ -15,6 +15,7 @@ from services.schedule_utils import (
     get_lunch_for_day,
     normalize_day,
 )
+from services.solver_cache import compute_payload_hash, solver_cache
 from services.validator import validate_input_payload
 from solver.diagnostics import analyze as diagnose
 from solver.engine import TimetableEngine
@@ -87,12 +88,12 @@ def _parse_slot_hour(raw_time: Any) -> Optional[int]:
         "422 on INFEASIBLE, or 504 on TIMEOUT."
     ),
 )
-async def generate_timetable(payload: GenerationPayload) -> Dict[str, Any]:
+async def generate_timetable(payload: GenerationPayload, response: Response) -> Dict[str, Any]:
     """
     Pipeline:
     1. Pre-validate the payload (mathematical sanity checks).
-    2. Cap solver resource parameters server-side and guard concurrency.
-    3. Instantiate and run the CP-SAT engine off the event loop.
+    2. Cap solver resource parameters server-side and check SHA-256 cache.
+    3. Guard concurrency, then instantiate and run the CP-SAT engine off the event loop.
     """
     prefs = payload.college_settings.solver_preferences
     prefs.max_time_seconds = min(prefs.max_time_seconds, _SERVER_MAX_TIME_SECONDS)
@@ -101,6 +102,16 @@ async def generate_timetable(payload: GenerationPayload) -> Dict[str, Any]:
     is_valid, errors = validate_input_payload(payload)
     if not is_valid:
         raise HTTPException(status_code=400, detail={"validation_errors": errors})
+
+    cache_key = compute_payload_hash(payload) if solver_cache.enabled else None
+    if cache_key is not None:
+        cached = solver_cache.get(cache_key)
+        if cached is not None:
+            response.headers["X-Solver-Cache"] = "HIT"
+            return cached
+        response.headers["X-Solver-Cache"] = "MISS"
+    else:
+        response.headers["X-Solver-Cache"] = "BYPASS"
 
     try:
         _solve_semaphore.acquire_nowait()
@@ -153,6 +164,9 @@ async def generate_timetable(payload: GenerationPayload) -> Dict[str, Any]:
                     "progress_log": result.get("progress_log", []),
                 },
             )
+
+        if cache_key is not None:
+            solver_cache.set(cache_key, result)
 
         return result
 
