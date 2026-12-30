@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/command";
 import { useSidebar } from "@/components/ui/sidebar";
 import { SIDEBAR_NAV_GROUPS, type UserRole } from "@/lib/navigation";
+import { clearTimetableCache } from "@/lib/timetable-cache";
 import { createClient } from "@/utils/supabase/client";
 
 interface SearchDialogProps {
@@ -294,15 +295,8 @@ export function SearchDialog({ userRole }: SearchDialogProps) {
 
   const handleSignOut = async () => {
     handleOpenChange(false);
+    clearTimetableCache();
     try {
-      Object.keys(sessionStorage)
-        .filter((k) => k.startsWith("tt_cache_"))
-        .forEach((k) => sessionStorage.removeItem(k));
-    } catch {
-      /* ignore storage errors */
-    }
-    try {
-      localStorage.removeItem("force_tt_refresh");
       Object.keys(localStorage)
         .filter((k) => k.startsWith("pinned_classes_") || k.startsWith("notif_seen_"))
         .forEach((k) => localStorage.removeItem(k));

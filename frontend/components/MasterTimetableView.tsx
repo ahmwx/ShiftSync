@@ -14,6 +14,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { createClient } from "@/utils/supabase/client";
+import {
+    buildTimetableCacheKey,
+    buildTimetableCachePrefix,
+    buildTimetableVersionTag,
+    FORCE_TT_REFRESH_KEY,
+    isTimetableCacheFresh,
+    pruneSupersededTimetableCache,
+} from "@/lib/timetable-cache";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
 const TIMES = [8, 9, 10, 11, 12, 13, 14, 15, 16];
@@ -220,41 +228,67 @@ export function MasterTimetableView({ targetIdProp, hideFullscreen }: { targetId
                     }
                 }
 
-                const cacheKey = `tt_cache_${profile.institution_id}${targetId ? `_${targetId}` : ""}`;
-                const forceRefresh = localStorage.getItem("force_tt_refresh");
-
-                if (!forceRefresh) {
-                    const cachedData = sessionStorage.getItem(cacheKey);
-                    if (cachedData) {
-                        const parsedCache = JSON.parse(cachedData);
-                        if (!cancelled) {
-                            setSlots(parsedCache.slots ?? []);
-                            setAvailableFilters(parsedCache.filters ?? ["All Divisions"]);
-                            setAvailableFaculty(parsedCache.facultyFilters ?? ["All Faculty"]);
-                            setOverflowCount(parsedCache.overflowCount ?? 0);
-                            if (parsedCache.lunch) setLunchSlot(parsedCache.lunch);
-                            if (parsedCache.days) setDays(parsedCache.days);
-                            if (parsedCache.times) setTimes(parsedCache.times);
-                            setIsLoading(false);
-                        }
-                        return;
-                    }
-                } else {
-                    localStorage.removeItem("force_tt_refresh");
-                }
-
-                let query = supabase
+                // Check lightweight version metadata first so cache invalidates across tabs and republishes
+                let metaQuery = supabase
                     .from("generated_timetables")
-                    .select("matrix_data")
+                    .select("id, created_at")
                     .eq("institution_id", profile.institution_id);
 
                 if (targetId) {
-                    query = query.eq("id", targetId);
+                    metaQuery = metaQuery.eq("id", targetId);
                 } else {
-                    query = query.eq("is_active", true).order("created_at", { ascending: false }).limit(1);
+                    metaQuery = metaQuery.eq("is_active", true).order("created_at", { ascending: false }).limit(1);
                 }
 
-                const { data: latestTimetable, error } = await query.maybeSingle();
+                const { data: latestMeta, error: metaError } = await metaQuery.maybeSingle();
+                if (metaError) {
+                    console.error("Timetable Metadata Error:", metaError);
+                }
+
+                if (cancelled) return;
+
+                const cachePrefix = buildTimetableCachePrefix(profile.institution_id, targetId);
+                const versionTag = buildTimetableVersionTag(latestMeta?.id, latestMeta?.created_at);
+                const cacheKey = versionTag
+                    ? buildTimetableCacheKey(profile.institution_id, versionTag, targetId)
+                    : null;
+                const forceRefresh = localStorage.getItem(FORCE_TT_REFRESH_KEY);
+
+                if (!forceRefresh && cacheKey && latestMeta) {
+                    const cachedData = sessionStorage.getItem(cacheKey);
+                    if (cachedData) {
+                        const parsedCache = JSON.parse(cachedData);
+                        if (isTimetableCacheFresh(parsedCache, latestMeta.id, latestMeta.created_at)) {
+                            if (!cancelled) {
+                                setSlots(parsedCache.slots ?? []);
+                                setAvailableFilters(parsedCache.filters ?? ["All Divisions"]);
+                                setAvailableFaculty(parsedCache.facultyFilters ?? ["All Faculty"]);
+                                setOverflowCount(parsedCache.overflowCount ?? 0);
+                                if (parsedCache.lunch) setLunchSlot(parsedCache.lunch);
+                                if (parsedCache.days) setDays(parsedCache.days);
+                                if (parsedCache.times) setTimes(parsedCache.times);
+                                setIsLoading(false);
+                            }
+                            return;
+                        }
+                    }
+                } else if (forceRefresh) {
+                    localStorage.removeItem(FORCE_TT_REFRESH_KEY);
+                }
+
+                if (!latestMeta?.id) {
+                    pruneSupersededTimetableCache(cachePrefix, null);
+                    setSlots([]);
+                    setOverflowCount(0);
+                    return;
+                }
+
+                const { data: latestTimetable, error } = await supabase
+                    .from("generated_timetables")
+                    .select("id, created_at, matrix_data")
+                    .eq("id", latestMeta.id)
+                    .eq("institution_id", profile.institution_id)
+                    .maybeSingle();
                 if (error) {
                     console.error("Timetable Fetch Error:", error);
                 }
@@ -297,16 +331,31 @@ export function MasterTimetableView({ targetIdProp, hideFullscreen }: { targetId
                     const facultyFilters = ["All Faculty", ...uniqueFaculty];
                     setAvailableFaculty(facultyFilters);
 
-                    sessionStorage.setItem(cacheKey, JSON.stringify({
-                        slots: mappedSlots,
-                        filters,
-                        facultyFilters,
-                        overflowCount: overflow,
-                        lunch: resolvedLunch,
-                        days: resolvedDays,
-                        times: resolvedTimes,
-                    }));
+                    const freshVersion = buildTimetableVersionTag(
+                        latestTimetable.id,
+                        latestTimetable.created_at
+                    );
+                    if (freshVersion) {
+                        const freshKey = buildTimetableCacheKey(
+                            profile.institution_id,
+                            freshVersion,
+                            targetId
+                        );
+                        pruneSupersededTimetableCache(cachePrefix, freshKey);
+                        sessionStorage.setItem(freshKey, JSON.stringify({
+                            timetableId: latestTimetable.id,
+                            createdAt: latestTimetable.created_at,
+                            slots: mappedSlots,
+                            filters,
+                            facultyFilters,
+                            overflowCount: overflow,
+                            lunch: resolvedLunch,
+                            days: resolvedDays,
+                            times: resolvedTimes,
+                        }));
+                    }
                 } else {
+                    pruneSupersededTimetableCache(cachePrefix, null);
                     setSlots([]);
                     setOverflowCount(0);
                 }

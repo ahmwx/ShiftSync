@@ -22,6 +22,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { createClient } from "@/utils/supabase/client";
+import { clearTimetableCache } from "@/lib/timetable-cache";
 
 interface NavUserProps {
   readonly name: string;
@@ -48,16 +49,9 @@ export function NavUser({ name, email, role }: NavUserProps) {
     role === "admin" ? "Admin" : role === "faculty" ? "Faculty" : role === "student" ? "Student" : "Member";
 
   const handleSignOut = async () => {
-    try {
-      Object.keys(sessionStorage)
-        .filter((k) => k.startsWith("tt_cache_"))
-        .forEach((k) => sessionStorage.removeItem(k));
-    } catch {
-      /* ignore storage errors */
-    }
+    clearTimetableCache();
 
     try {
-      localStorage.removeItem("force_tt_refresh");
       Object.keys(localStorage)
         .filter((k) => k.startsWith("pinned_classes_") || k.startsWith("notif_seen_"))
         .forEach((k) => localStorage.removeItem(k));

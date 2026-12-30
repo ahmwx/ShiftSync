@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { toast } from "sonner";
 import { createClient } from "@/utils/supabase/client";
+import { clearTimetableCache } from "@/lib/timetable-cache";
 import {
     BookmarkPlus, FolderOpen, Loader2, Trash2, Clock,
     AlertTriangle, Building, Users, BookOpen, ChevronRight
@@ -121,14 +122,7 @@ export default function TemplateManager({ institutionId, onTemplateLoaded }: Pro
             if (error) throw error;
 
             // Invalidate cached timetable snapshots after replacing source constraints
-            try {
-                Object.keys(sessionStorage)
-                    .filter((k) => k.startsWith("tt_cache_"))
-                    .forEach((k) => sessionStorage.removeItem(k));
-                localStorage.setItem("force_tt_refresh", "1");
-            } catch {
-                // Ignore storage quota / privacy errors
-            }
+            clearTimetableCache({ markForceRefresh: true });
 
             const appliedName = selectedTemplate.name;
             setIsDiffOpen(false);

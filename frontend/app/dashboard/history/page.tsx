@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
+import { clearTimetableCache } from "@/lib/timetable-cache";
 import {
   Trash2,
   AlertTriangle,
@@ -259,8 +260,7 @@ export default function HistoryPage() {
       const { error } = await supabase.rpc("set_active_timetable", { p_timetable_id: recordId });
       if (error) throw error;
       setHistory((prev) => prev.map((r) => ({ ...r, is_active: r.id === recordId })));
-      sessionStorage.removeItem(`tt_cache_${profile.institution_id}`);
-      localStorage.setItem("force_tt_refresh", "1");
+      clearTimetableCache({ markForceRefresh: true });
       toast.success("Active timetable updated", {
         description: "Faculty portals and Master Timetable will now show this version.",
       });

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { createClient } from "@/utils/supabase/client";
+import { clearTimetableCache } from "@/lib/timetable-cache";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -1296,7 +1297,7 @@ export default function DashboardOverview() {
                 }}
                 onSuccess={() => {
                     // Clear stale timetable cache so timetable page shows fresh result
-                    try { Object.keys(sessionStorage).filter(k => k.startsWith("tt_cache_")).forEach(k => sessionStorage.removeItem(k)); } catch { /* SSR guard */ }
+                    clearTimetableCache({ markForceRefresh: true });
                     fetchDashboardStats();
                     router.push("/dashboard/timetable");
                 }}
