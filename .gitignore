@@ -25,6 +25,7 @@ __pycache__/
 *.egg-info/
 .pytest_cache/
 .venv/
+backend/.venv/
 backend/.pytest_cache/
 backend/venv/
 backend/venv311/

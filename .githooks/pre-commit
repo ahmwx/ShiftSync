@@ -18,8 +18,8 @@ done
 # Run backend pytest and Pyrefly type-check if backend python files changed
 if printf '%s\n' "$staged" | grep -qE '^backend/.*\.py$'; then
   PYREFLY_BIN=""
-  if [ -x "backend/venv311/Scripts/pyrefly.exe" ]; then
-    PYREFLY_BIN="backend/venv311/Scripts/pyrefly.exe"
+  if [ -x "backend/.venv/Scripts/pyrefly.exe" ]; then
+    PYREFLY_BIN="backend/.venv/Scripts/pyrefly.exe"
   elif command -v pyrefly >/dev/null 2>&1; then
     PYREFLY_BIN="pyrefly"
   else
@@ -34,8 +34,8 @@ if printf '%s\n' "$staged" | grep -qE '^backend/.*\.py$'; then
     (cd backend && "$PYREFLY_BIN" check --min-severity warn) || exit 1
   fi
 
-  if [ -x "backend/venv311/Scripts/python.exe" ]; then
-    backend/venv311/Scripts/python.exe -m pytest backend/tests -q --tb=short || exit 1
+  if [ -x "backend/.venv/Scripts/python.exe" ]; then
+    backend/.venv/Scripts/python.exe -m pytest backend/tests -q --tb=short || exit 1
   elif command -v python3 >/dev/null 2>&1; then
     python3 -m pytest backend/tests -q --tb=short || exit 1
   elif command -v python >/dev/null 2>&1; then

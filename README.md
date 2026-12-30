@@ -222,12 +222,12 @@ git config core.hooksPath .githooks
 ### 2. Install Backend Dependencies
 ```bash
 cd backend
-python -m venv venv311
+python -m venv .venv
 
 # Windows
-venv311\Scripts\activate
+.venv\Scripts\activate
 # macOS/Linux
-source venv311/bin/activate
+source .venv/bin/activate
 
 pip install -r requirements.txt
 ```

@@ -68,7 +68,7 @@ def main() -> int:
             print("Stop the existing process using that port and try again.", flush=True)
             return 1
 
-    venv_python = BACKEND_DIR / "venv311" / "Scripts" / "python.exe"
+    venv_python = BACKEND_DIR / ".venv" / "Scripts" / "python.exe"
     py = str(venv_python) if venv_python.exists() else sys.executable
     npm = "npm.cmd" if os.name == "nt" else "npm"
 
